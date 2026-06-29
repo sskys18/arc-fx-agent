@@ -4,7 +4,7 @@
 // `evaluate` is PURE — given a rule and a balance snapshot it returns the same
 // decision every time, with no time, randomness, or I/O. Amount parsing/validation
 // goes through the shared `amounts` module so units never silently lose precision.
-import { parseUnits } from '../amounts.ts';
+import { parseUnits } from '@arc/core/amounts';
 
 /**
  * A single FX top-up rule. Amounts are stored as 6-decimal base units (bigint) so

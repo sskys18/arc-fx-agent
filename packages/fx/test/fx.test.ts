@@ -1,16 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { InMemoryLedger } from '../src/ledger.ts';
-import type { LedgerEvent } from '../src/ledger.ts';
-import { parseUnits } from '../src/amounts.ts';
+import { InMemoryLedger } from '@arc/core/ledger';
+import type { LedgerEvent } from '@arc/core/ledger';
+import { parseUnits } from '@arc/core/amounts';
 import { swapKey } from '../src/idempotency.ts';
-import { txUrl } from '../src/arcscan.ts';
-import { evaluate, makeFxRule } from '../src/fx/rules.ts';
-import type { FxRule } from '../src/fx/rules.ts';
-import { MockSwapVenue, PublicRouteVenue, StableFxVenue, makeVenue } from '../src/fx/venue.ts';
-import type { SwapVenue } from '../src/fx/venue.ts';
-import { runFxCheck } from '../src/fx/agent.ts';
-import type { FxTxStatus } from '../src/fx/agent.ts';
+import { txUrl } from '@arc/core/arcscan';
+import { evaluate, makeFxRule } from '../src/rules.ts';
+import type { FxRule } from '../src/rules.ts';
+import { MockSwapVenue, PublicRouteVenue, StableFxVenue, makeVenue } from '../src/venue.ts';
+import type { SwapVenue } from '../src/venue.ts';
+import { runFxCheck } from '../src/agent.ts';
+import type { FxTxStatus } from '../src/agent.ts';
 
 const EURC = (d: string) => parseUnits(d); // EURC is 6-decimal like USDC
 

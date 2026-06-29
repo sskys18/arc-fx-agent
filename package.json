@@ -3,16 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Single-owner idempotent FX top-up agent on Arc testnet — keeps a EURC working balance topped up from USDC via a pluggable swap venue, reusing the proven arc-payout-agent core (amounts, idempotency, append-only ledger, arcscan, signer abstractions), with a Next.js operator dashboard.",
+  "description": "Single-owner idempotent FX top-up agent on Arc testnet \u2014 keeps a EURC working balance topped up from USDC via a pluggable swap venue, reusing the proven arc-payout-agent core (amounts, idempotency, append-only ledger, arcscan, signer abstractions), with a Next.js operator dashboard.",
   "workspaces": [
     "packages/*",
     "app"
   ],
   "scripts": {
-    "test": "npm --prefix packages/core test",
+    "test": "npm --prefix packages/core test && npm --prefix packages/fx test",
     "build:core": "npm --prefix packages/core run build",
     "dev": "npm run dev -w app",
     "build": "npm run build -w app",
-    "start": "npm run start -w app"
+    "start": "npm run start -w app",
+    "build:fx": "npm --prefix packages/fx run build"
   }
 }

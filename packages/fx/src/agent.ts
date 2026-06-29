@@ -18,10 +18,11 @@
 //
 // The terminal markers are NOT a lock; true single-owner execution requires the
 // caller-held external `lock` for the duration of the run (see ledger.ts).
-import { formatUnits, parseUnits } from '../amounts.ts';
-import { swapKey, runKey } from '../idempotency.ts';
-import { txUrl } from '../arcscan.ts';
-import type { LedgerStore } from '../ledger.ts';
+import { formatUnits, parseUnits } from '@arc/core/amounts';
+import { swapKey } from './idempotency.ts';
+import { runKey } from '@arc/core/idempotency';
+import { txUrl } from '@arc/core/arcscan';
+import type { LedgerStore } from '@arc/core/ledger';
 import { evaluate } from './rules.ts';
 import type { FxRule } from './rules.ts';
 import type { SwapVenue } from './venue.ts';
@@ -125,7 +126,7 @@ function hasConfirmedThisPeriod(
 
 /** Live Arc confirmation poll, lazily imported so pure-logic callers avoid ethers. */
 async function defaultPoll(txHash: string): Promise<FxTxStatus> {
-  const { arcProvider, pollTxStatus } = await import('../txEngine.ts');
+  const { arcProvider, pollTxStatus } = await import('@arc/core/txEngine');
   return pollTxStatus(arcProvider(), txHash);
 }
 

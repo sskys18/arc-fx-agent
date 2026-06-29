@@ -8,7 +8,7 @@
 // USDC and EURC are both 6-decimal tokens on Arc testnet. `rate` is quoted as
 // USDC-per-EUR (e.g. "1.08" means 1 EUR costs 1.08 USDC).
 import { createHash } from 'node:crypto';
-import { formatUnits } from '../amounts.ts';
+import { formatUnits } from '@arc/core/amounts';
 
 /**
  * A pluggable USDC -> EURC swap venue.

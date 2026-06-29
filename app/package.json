@@ -13,7 +13,8 @@
     "@arc/core": "*",
     "next": "^15.0.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@arc/fx": "*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

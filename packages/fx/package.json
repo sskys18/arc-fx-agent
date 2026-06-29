@@ -1,0 +1,26 @@
+{
+  "name": "@arc/fx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FX top-up domain for the Arc treasury agent: keep-above-threshold rules, the swap-venue ladder, and the single-owner idempotent swap loop. Built on @arc/core primitives.",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rules": "./src/rules.ts",
+    "./venue": "./src/venue.ts",
+    "./agent": "./src/agent.ts",
+    "./idempotency": "./src/idempotency.ts"
+  },
+  "scripts": {
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "build": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@arc/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  }
+}

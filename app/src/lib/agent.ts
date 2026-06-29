@@ -14,9 +14,9 @@
 // swap that never touches a chain) and `mode` is 'mock'. The autonomous
 // USDC -> EURC top-up flow then works end-to-end with no credentials.
 import { InMemoryLedger } from '@arc/core/ledger';
-import { makeFxRule, type FxRule } from '@arc/core/fx/rules';
-import { makeVenue, MockSwapVenue, type SwapVenue } from '@arc/core/fx/venue';
-import { runFxCheck } from '@arc/core/fx/agent';
+import { makeFxRule, type FxRule } from '@arc/fx/rules';
+import { makeVenue, MockSwapVenue, type SwapVenue } from '@arc/fx/venue';
+import { runFxCheck } from '@arc/fx/agent';
 import { txUrl } from '@arc/core/arcscan';
 import { formatUnits, parseUnits } from '@arc/core/amounts';
 import { ARC_CHAIN_ID } from '@arc/core/txEngine';
