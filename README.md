@@ -7,7 +7,7 @@ refill back to the target, and records every swap in an append-only ledger with 
 Arcscan link.
 
 Shared primitives (amounts, idempotency, append-only ledger, tx engine, arcscan
-helpers) come from `@arc/core`, pulled in as a git submodule at `packages/core`. The FX
+helpers) come from `@arc/core`, vendored into this repo at `packages/core`. The FX
 domain (rules, the venue ladder, the swap runner, and the FX-specific `swapKey`) lives
 in the local `@arc/fx` package. The `app` workspace is the dashboard UI.
 
@@ -50,18 +50,16 @@ top-up is never executed twice.
 
 Requirements: Node 22, npm 10.
 
-Clone with submodules so `packages/core` is populated:
+Clone and install:
 
 ```bash
-git clone --recursive https://github.com/sskys18/arc-fx-agent.git
-# already cloned without --recursive?
-git submodule update --init --recursive
+git clone https://github.com/sskys18/arc-fx-agent.git
 ```
 
 Then:
 
 ```bash
-npm install          # installs all workspaces (core submodule + fx + dashboard)
+npm install          # installs all workspaces (core + fx + dashboard)
 npm run dev          # starts the Next.js dashboard (the `app` workspace)
 ```
 
@@ -114,7 +112,7 @@ no funding is needed.
 
 ## Deploy to Vercel
 
-1. Make sure the repo (and its `arc-core` submodule) is reachable by the deploy.
+1. Push the repo to GitHub so the deploy can fetch it.
 2. In Vercel, New Project, import the repo.
 3. Set the Root Directory to `app`.
 4. Build command `next build`; output is handled automatically.
@@ -170,7 +168,7 @@ router or pool is wired. No swap shown here is a real on-chain trade.
 
 ```
 arc-fx-agent/
-  packages/core/      @arc/core, a git submodule of sskys18/arc-core (33 primitive tests)
+  packages/core/      @arc/core, vendored shared primitives (33 tests)
   packages/fx/        @arc/fx, the FX domain: rules, venue ladder, swap runner, swapKey (19 tests)
   app/                Next.js (App Router, TS) dashboard
   docs/               demo script and production path

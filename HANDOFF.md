@@ -7,14 +7,14 @@ private GitHub repo under `sskys18`. The steps below still need you, because the
 credentials, accounts, or a genuine submission decision.
 
 Note on the test count: the earlier 60-test number came from a vendored copy of the
-payout suite that the FX agent never used. With the restructure, `@arc/core` is a shared
-submodule and the dead payout code and tests were removed from this repo, so the real FX
+payout suite that the FX agent never used. With the restructure, `@arc/core` is vendored
+as shared primitives and the dead payout code and tests were removed from this repo, so the real FX
 count is 52 (33 shared primitives + 17 FX + 2 swapKey). This is a cleanup, not a coverage
 loss: the FX domain is fully covered.
 
 ## What's built
 
-- `@arc/core` (git submodule at `packages/core`, from `sskys18/arc-core`): planner
+- `@arc/core` (`packages/core`, shared primitives vendored in): planner
   inputs, amount math, append-only ledger, idempotency keys, arcscan helpers, tx engine,
   and the Circle interface. Shared with the payout agent. 33 tests.
 - `@arc/fx` (`packages/fx`): `rules.evaluate` (keep at least N EURC, deficit math), the
@@ -73,7 +73,7 @@ CCTP, multiple rules).
 ## Run locally now
 
 ```
-git clone --recursive https://github.com/sskys18/arc-fx-agent.git
+git clone https://github.com/sskys18/arc-fx-agent.git
 cd arc-fx-agent
 npm install && npm run dev -w app -- -p 4321
 # open http://localhost:4321 ; click "Trigger simulated bill" (auto-run on)
