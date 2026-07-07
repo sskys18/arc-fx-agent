@@ -177,3 +177,26 @@ arc-fx-agent/
 
 See [`docs/production-path.md`](docs/production-path.md) for the path from this MVP to a
 production FX top-up service.
+
+## Acceptance criteria status
+
+Snapshot of the hackathon acceptance criteria. Step numbers refer to the human-gated
+steps in [`docs/handoff.md`](docs/handoff.md) (Resume Here).
+
+- AC1 wallet holds USDC and EURC via Circle Wallets: code ready, needs steps 3 and 4.
+- AC2 set or change threshold N: done (UI plus validation).
+- AC3 EURC below N triggers an autonomous USDC to EURC swap, no per-swap signing,
+  USDC-as-gas: done against the mock venue; a real venue needs step 2 (Paymaster is a
+  stretch, not required).
+- AC4 swap tx and arcscan, EURC back above N: done against the mock; a real tx needs
+  step 2.
+- AC5 tamper-evident ledger in the UI: done (append-only ledger).
+- AC6 deployed and repo link: needs steps 1 and 6.
+- AC7 3-minute video names the Circle and Arc tools and the honest venue: needs step 7.
+
+## Honest note on "gasless"
+
+On Arc, USDC is the gas token, so "gasless" here means USDC-as-gas plus no per-swap
+manual signing (the agent runs autonomously via a dev-controlled wallet). It is not an
+ERC-4337 Paymaster claim. Do not overclaim a Paymaster in the video unless you actually
+wire one (step 5 in [`docs/handoff.md`](docs/handoff.md)).
