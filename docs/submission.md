@@ -92,7 +92,7 @@ docs and offer sandbox StableFX credentials with automatic low-limit approval.
 
 ## Remaining steps (human-gated, from docs/handoff.md)
 
-1. Register on Encode (encodeclub.com account, jcs25822@gmail.com) — opens now, build window starts Jul 13.
+1. ~~Register on Encode~~ DONE 2026-07-07 (Google OAuth, jcs25822@gmail.com, track: Agentic Economy).
 2. (Ignyte only) Create Ignyte account + Circle Developer Account (console.circle.com/signup) — submission form asks for that email.
 3. Venue decision: request StableFX/USYC access via the Circle form, else wire the public route, else submit with the labeled mock (allowed conceptually for gated tools on Ignyte).
 4. Circle Wallets API key + Arc testnet wallet; fund USDC/EURC via faucet.circle.com (manual faucet policy).
