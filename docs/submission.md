@@ -25,7 +25,9 @@ Circle faucet; Circle Wallets (production custody path, `makeSigner`);
 StableFX (GREEN-rung venue, enterprise-gated — conceptual/architecture-level
 integration per the hackathon's gated-tooling allowance).
 
-**Repo:** https://github.com/sskys18/arc-fx-agent (private — flip public at submission, AC6)
+**Repo:** https://github.com/sskys18/arc-fx-agent (public)
+
+**Live demo (mock mode, deployed 2026-07-07):** https://arc-fx-agent.vercel.app — smoke-tested end-to-end after deploy.
 
 **Tests:** 52 passing (33 @arc/core + 19 @arc/fx), `npm test`, node --test.
 
@@ -94,6 +96,6 @@ docs and offer sandbox StableFX credentials with automatic low-limit approval.
 2. (Ignyte only) Create Ignyte account + Circle Developer Account (console.circle.com/signup) — submission form asks for that email.
 3. Venue decision: request StableFX/USYC access via the Circle form, else wire the public route, else submit with the labeled mock (allowed conceptually for gated tools on Ignyte).
 4. Circle Wallets API key + Arc testnet wallet; fund USDC/EURC via faucet.circle.com (manual faucet policy).
-5. Deploy to Vercel (root `app`), keep mock mode if no creds.
-6. Flip repo public.
+5. ~~Deploy to Vercel~~ DONE 2026-07-07: https://arc-fx-agent.vercel.app (mock mode).
+6. ~~Flip repo public~~ DONE 2026-07-07.
 7. Record the 3-minute video — name the tools, do NOT claim a Paymaster (see README "Honest note").
