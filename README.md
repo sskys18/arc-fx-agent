@@ -1,202 +1,104 @@
 # arc-fx-agent
 
-An autonomous USDC to EURC working-balance top-up agent on Arc testnet, with a Next.js
-operator dashboard. You declare a rule, "keep at least N EURC", and the agent watches
-the EURC float. When a bill drains it below the floor, the agent swaps USDC to EURC to
-refill back to the target, and records every swap in an append-only ledger with an
-Arcscan link.
+An Arc testnet demo of an autonomous USDC-to-EURC working-balance top-up agent, with a Next.js operator dashboard. Set a minimum EURC balance and a refill target. The rule is designed to refill when the balance it receives falls below the minimum; in the local demo, an operator represents an outflow by simulating a bill.
 
-Shared primitives (amounts, idempotency, append-only ledger, tx engine, arcscan
-helpers) come from `@arc/core`, vendored into this repo at `packages/core`. The FX
-domain (rules, the venue ladder, the swap runner, and the FX-specific `swapKey`) lives
-in the local `@arc/fx` package. The `app` workspace is the dashboard UI.
-
-The dashboard runs locally with no secrets. With no StableFX, public-route, or Circle
-credentials it picks a mock swap venue (a simulated ~1.08 USDC/EUR swap with
-valid-looking, instantly-confirmed tx hashes), so the full bill -> check -> auto-swap
--> Arcscan flow works without any live endpoint.
+This repository is a demo and integration scaffold, not a production FX service. The default venue is a local mock. Mock swaps do not touch a blockchain, and their transaction hashes do not resolve on Arcscan.
 
 ## What it does
 
-- Working balances: a USDC reserve and the EURC float the rule keeps topped up, with a
-  `MOCK VENUE` badge, the venue name and trust rung, the quote rate, and the Arc
-  network label (chainId 5042002).
-- FX rule: keep at least N EURC, refilling back up to a target in a single swap. Edit N
-  and the refill target live; amounts are validated (bad input returns 400).
-- Simulated bill: debit EURC to mimic a real outflow, dropping the float below the floor.
-- Run agent check: the single-owner runner evaluates the rule and, if EURC is below the
-  floor, sizes and executes exactly one USDC to EURC swap to refill. It can auto-run
-  right after a bill for a one-click demo.
-- Action log: every swap rebuilt from the ledger with from-USDC, to-EURC, rate, status,
-  tx hash, and an Arcscan link (`https://testnet.arcscan.app/tx/<hash>`).
+- Shows USDC and EURC working balances, the current floor and target, venue status, quote, and network.
+- Lets an operator edit the minimum balance and refill target.
+- Simulates a bill by debiting EURC, then runs the rule check.
+- When the EURC balance is below its floor, calculates the amount needed to reach the target and submits one USDC-to-EURC swap through the selected venue.
+- Shows swap status, amounts, rate, transaction hash, and an Arcscan link in the action history.
 
-## How the autonomous flow works
+The local demo uses Arc testnet network ID `5042002`. The simulated-bill action makes it easy to demonstrate the complete rule and ledger flow without funding a wallet.
 
-```
-trigger simulated bill  ->  EURC drops below N
-        ->  run agent check  ->  rule.evaluate sees a deficit
-        ->  agent swaps USDC -> EURC (sized to refill to the target)
-        ->  EURC back >= N  ->  swap row appears in the action log with an Arcscan link
+## Architecture
+
+```text
+Dashboard
+  -> Next.js API routes (state, rule, simulated bill, run check, history)
+  -> @arc/fx rule evaluation and single-owner swap runner
+  -> @arc/core amount, idempotency, transaction, and ledger primitives
+  -> selected SwapVenue
 ```
 
-The swap goes through a pluggable venue (`packages/fx/src/venue.ts`), a three-rung
-trust ladder: `MockSwapVenue` (RED, the simulated local default), `PublicRouteVenue`
-(AMBER, a public on-chain pool), and `StableFxVenue` (GREEN, an enterprise desk).
-Locally the agent uses the mock venue. The swap runner (`packages/fx/src/agent.ts`)
-provides write-ahead submit markers, terminal markers, and pending reconciliation, so a
-top-up is never executed twice.
+- `packages/core` (`@arc/core`) provides shared primitives for integer token amounts, idempotency, the transaction engine, append-only ledger, Circle-related helpers, and Arcscan links.
+- `packages/fx` (`@arc/fx`) contains the FX rule, venue interface and venue selection, swap sizing, and the run-check workflow. The rule only triggers when EURC is below the configured floor and targets the configured refill balance. The runner records submission and terminal states and reconciles pending swaps instead of blindly submitting a possible duplicate.
+- `app` is the Next.js App Router dashboard and API layer. Its API routes expose state, rule updates, bill simulation, run checks, and history.
 
-## Local setup
+The flow is: debit EURC, evaluate the rule, quote and size the deficit, submit through a venue, then update the ledger and displayed balance. The runner is designed for one owner and one process; its idempotency protections do not replace a distributed lock for multi-instance production deployments.
 
-Requirements: Node 22, npm 10.
+## Run the local demo
 
-Clone and install:
+Requirements: Node.js 22 and npm 10.
 
 ```bash
 git clone https://github.com/sskys18/arc-fx-agent.git
+cd arc-fx-agent
+npm install
+npm run dev
 ```
 
-Then:
+Open the local URL printed by Next.js, normally `http://localhost:3000`. To use another port:
 
 ```bash
-npm install          # installs all workspaces (core + fx + dashboard)
-npm run dev          # starts the Next.js dashboard (the `app` workspace)
+npm run dev -w app -- -p 4321
 ```
 
-Open the printed URL (default http://localhost:3000). For a different port:
+With no venue or Circle environment configured, the app uses the clearly labeled mock venue and makes no network calls for a swap. A typical demo is:
+
+1. Confirm the displayed floor and refill target.
+2. Trigger a simulated bill to reduce the EURC balance below the floor.
+3. Run the agent check, or enable the dashboard's immediate check after the simulated bill.
+4. Inspect the refill amount and the ledger entry. In mock mode the confirmation and Arcscan URL are simulated.
+5. Change the rule and repeat the flow.
+
+Run the package tests with:
 
 ```bash
-npm run dev -w app -- -p 4321      # http://localhost:4321
+npm test
 ```
 
-Production build and serve:
+This runs the `@arc/core` and `@arc/fx` test suites. Build the dashboard with `npm run build`.
 
-```bash
-npm run build        # next build
-npm run start        # next start
-```
+## Swap venues and limits
 
-Unit tests:
+Venue selection follows this order:
 
-```bash
-npm test             # 52 tests: 33 @arc/core + 19 @arc/fx (17 fx + 2 swapKey), via node --test
-```
+1. `STABLEFX_API_KEY` selects the enterprise StableFX venue. The current adapter is human-gated and throws until the enterprise service and credentials are provisioned.
+2. `PUBLIC_ROUTE_ROUTER` selects the public on-chain route. The route still needs a real router or pool integration before it can perform a real swap.
+3. With neither configured, the agent selects `MockSwapVenue`, the local default.
+
+Do not infer that a live-mode label means a real swap occurred. Verify the selected venue and transaction on the chain. The mock venue uses deterministic fake hashes, and its Arcscan links will not resolve.
+
+The local dashboard stores balances and history in memory. State is lost on restart or a cold start. Mutating routes have no authentication in the demo. The single-process lock is not a distributed lock. Do not expose this configuration as a production service. The `DATABASE_URL` and `ADMIN_SECRET` variables are listed as integration points for replacing in-memory storage and protecting mutations; they do not make the demo durable or secure without the corresponding implementation and deployment configuration.
 
 ## Environment variables
 
-Copy `.env.example` to `.env` only if you want to run for real. With no variables set
-the app uses the mock venue and makes no network calls.
+Copy `.env.example` only when configuring an integration. Do not commit populated credentials.
 
-| Variable              | Purpose                                                                 |
-| --------------------- | ----------------------------------------------------------------------- |
-| `CIRCLE_API_KEY`      | Circle custody / balances; presence flips mode to `live`.               |
-| `STABLEFX_API_KEY`    | Enterprise StableFX desk (GREEN rung).                                   |
-| `STABLEFX_ACCOUNT_ID` | StableFX account id.                                                     |
-| `PUBLIC_ROUTE_ROUTER` | Router address for a public USDC/EURC pool on Arc (AMBER rung).         |
-| `ARC_RPC_URL`         | Arc testnet JSON-RPC (default `https://rpc.testnet.arc.network`).        |
-| `USDC_ADDRESS`        | USDC token contract on Arc testnet.                                      |
-| `EURC_ADDRESS`        | EURC token contract on Arc testnet.                                      |
-| `DATABASE_URL`        | Durable storage if you replace the in-memory balances/ledger.           |
-| `ADMIN_SECRET`        | Shared secret to gate mutation routes in a real deployment.             |
+| Variable | Purpose |
+| --- | --- |
+| `STABLEFX_API_KEY` | Selects the enterprise StableFX venue. |
+| `STABLEFX_ACCOUNT_ID` | StableFX account identifier. |
+| `PUBLIC_ROUTE_ROUTER` | Router address for a public USDC/EURC route on Arc. |
+| `ARC_RPC_URL` | Arc JSON-RPC endpoint; the documented default is `https://rpc.testnet.arc.network`. |
+| `USDC_ADDRESS` / `EURC_ADDRESS` | Token contract addresses on Arc testnet. |
+| `CIRCLE_API_KEY` | Circle custody or balance integration setting; its presence affects the app's live-mode detection but does not itself provide a swap venue. |
+| `DATABASE_URL` | Intended durable-storage integration point; the demo currently uses in-memory state. |
+| `ADMIN_SECRET` | Intended mutation-route protection setting; the demo routes are not authenticated. |
 
-Venue selection: `STABLEFX_API_KEY` picks StableFX; otherwise `PUBLIC_ROUTE_ROUTER`
-picks the public route; otherwise the mock venue. Mode reads as `live` when any of
-StableFX, public-route, or Circle env is present, otherwise `mock`.
+Fund a testnet wallet with USDC and EURC from the [Circle faucet](https://faucet.circle.com) only when exercising a real, correctly configured integration. Never use the mock transaction hash as evidence of a chain transaction.
 
-## Funding via faucet
+## Deployment and production path
 
-For a real run, fund the working wallet with testnet USDC and EURC from the
-[Circle faucet](https://faucet.circle.com), then set the venue env above plus
-`USDC_ADDRESS` and `EURC_ADDRESS`. In mock mode the balances are seeded demo numbers and
-no funding is needed.
+The project can be deployed as a Next.js demo, including on Vercel with the app directory as its root. Because balances and history are in memory, they reset on cold starts. Do not expose unauthenticated mutation routes to untrusted users. The production path requires a real swap venue, durable storage, mutation authentication, and a coordination strategy for multiple instances.
 
-## Deploy to Vercel
+See [`docs/production-path.md`](docs/production-path.md) for the production checklist, [`docs/demo-script.md`](docs/demo-script.md) for a narrated walkthrough, and [`docs/handoff.md`](docs/handoff.md) for the remaining human-gated acceptance steps.
 
-1. Push the repo to GitHub so the deploy can fetch it.
-2. In Vercel, New Project, import the repo.
-3. Set the Root Directory to `app`.
-4. Build command `next build`; output is handled automatically.
-5. Add env vars from `.env.example` as needed (omit them to keep mock mode).
-6. Deploy.
+## Arc and Circle terminology
 
-The demo uses in-memory balances and ledger, so state resets on each cold start. That
-is fine for a demo; see the production path below.
+The project targets Arc testnet (`5042002`) and links transactions to [Arcscan](https://testnet.arcscan.app). It uses six-decimal USDC and EURC token amounts. The repository's honest local demonstration uses a mock venue. StableFX is enterprise-gated, and the public on-chain route must be wired to a real pool or router before it can execute swaps. The term "gasless" in the demo means no per-swap manual signing in the intended flow and USDC as Arc's gas token; it is not an ERC-4337 Paymaster implementation.
 
-## 3-minute demo flow
-
-1. Working balances shows USDC and EURC, the rule "keep at least 100 EURC", the
-   `MOCK VENUE` badge, Arc testnet (5042002), and the quote rate.
-2. Trigger simulated bill (default 40 EURC). The EURC tile turns red (below the 100
-   floor). With auto-run on, the agent fires immediately.
-3. The agent swaps USDC to EURC sized to refill back to 100; the banner shows the
-   amounts and rate.
-4. Action log lists the swap: from-USDC, to-EURC, rate, `confirmed`, tx hash, and an
-   Arcscan link to `https://testnet.arcscan.app/tx/<hash>`.
-5. Repeat the bill and the agent refills again. Set a different threshold N in the FX
-   rule card to change the floor live.
-
-See [`docs/demo-script.md`](docs/demo-script.md) for the narrated version.
-
-## Circle and Arc tools used, and honest limits
-
-- Arc testnet: chainId `5042002`, RPC `https://rpc.testnet.arc.network`, explorer
-  `https://testnet.arcscan.app`.
-- USDC and EURC: 6-decimal ERC-20 stablecoins; amount math via `@arc/core`.
-- Swap venue ladder: `MockSwapVenue` (local default), `PublicRouteVenue` (public pool),
-  `StableFxVenue` (enterprise desk).
-- Circle Programmable Wallets and faucet: the intended production custody and funding.
-
-Honest note: StableFX is enterprise-gated. The GREEN-rung `StableFxVenue` throws
-`StableFX is enterprise-gated (human-blocked)` until a human provisions credentials. The
-local demo therefore uses a clearly-labeled mock venue (RED rung). The honest
-permissionless production path is the public on-chain route (AMBER rung), stubbed until a
-router or pool is wired. No swap shown here is a real on-chain trade.
-
-## Accepted MVP limits
-
-- In-memory balances and ledger (reset on restart); swap for `JsonFileLedger` or
-  `DATABASE_URL` for durability.
-- In-process lock (single Node process); a multi-instance deployment needs a distributed
-  lock.
-- The mock venue produces deterministic fake tx hashes, so Arcscan links are well-formed
-  but resolve to nothing on mock data. Wire a real venue for on-chain swaps.
-- The demo mints a fresh runId per check and disables the 24h cross-run backstop so the
-  flow is repeatable; production keeps a stable per-window runId (see below).
-- No auth on mutation routes in the demo; gate with `ADMIN_SECRET` before real use.
-
-## Layout
-
-```
-arc-fx-agent/
-  packages/core/      @arc/core, vendored shared primitives (33 tests)
-  packages/fx/        @arc/fx, the FX domain: rules, venue ladder, swap runner, swapKey (19 tests)
-  app/                Next.js (App Router, TS) dashboard
-  docs/               demo script and production path
-  .env.example        env template (placeholders only)
-```
-
-See [`docs/production-path.md`](docs/production-path.md) for the path from this MVP to a
-production FX top-up service.
-
-## Acceptance criteria status
-
-Snapshot of the hackathon acceptance criteria. Step numbers refer to the human-gated
-steps in [`docs/handoff.md`](docs/handoff.md) (Resume Here).
-
-- AC1 wallet holds USDC and EURC via Circle Wallets: code ready, needs steps 3 and 4.
-- AC2 set or change threshold N: done (UI plus validation).
-- AC3 EURC below N triggers an autonomous USDC to EURC swap, no per-swap signing,
-  USDC-as-gas: done against the mock venue; a real venue needs step 2 (Paymaster is a
-  stretch, not required).
-- AC4 swap tx and arcscan, EURC back above N: done against the mock; a real tx needs
-  step 2.
-- AC5 tamper-evident ledger in the UI: done (append-only ledger).
-- AC6 deployed and repo link: needs steps 1 and 6.
-- AC7 3-minute video names the Circle and Arc tools and the honest venue: needs step 7.
-
-## Honest note on "gasless"
-
-On Arc, USDC is the gas token, so "gasless" here means USDC-as-gas plus no per-swap
-manual signing (the agent runs autonomously via a dev-controlled wallet). It is not an
-ERC-4337 Paymaster claim. Do not overclaim a Paymaster in the video unless you actually
-wire one (step 5 in [`docs/handoff.md`](docs/handoff.md)).
